@@ -1,5 +1,4 @@
-// 양성 픽스처 — 아래 위반이 전부 HIT로 잡혀야 한다.
-// 기대 HIT: AI 보라 · transition-all · hover:scale 남용 · 기본 폰트 · 더미 slop · dark: 변형
+// transition-all과 더미는 HIT. 색·글꼴·hover:scale은 검토 후보.
 import { Star } from 'lucide-react';
 
 export function Slop() {

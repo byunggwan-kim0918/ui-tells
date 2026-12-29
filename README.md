@@ -1,215 +1,98 @@
 # ui-tells
 
-**Reads the UI. Finds the tells. Won't fake a pass.**
+A design skill for coding assistants. It covers critique, visual direction, interactive prototypes, implementation and focused repairs. The instructions and diagnostic messages are in Korean. The skill description includes English and Korean prompts.
 
-A design agent for coding assistants. It audits a frontend for the giveaways that say
-*"an AI designed this"*, then runs a full redesign pipeline — reference research, design DNA,
-one committed direction, build, and visual verification.
+Start with the audience, the decision they face, what already works and an observation that would rule out a proposed direction. A gallery and a store can show the same ceramic works. The gallery may preserve each composition while the store needs comparable sizes, prices and stock states. Each choice has a different test.
 
-The audit half is the part that matters: **it refuses to report a pass on files it could not read.**
+## Reference research is part of making a design
 
-```bash
-$ ui-tells audit ./src            # a Vue project
-== 0. scan target ==
-  config      none (detected)
-  code files  48
-  style files 12
-  dialects    css [detected]
+For a new design or substantial redesign, a short product request is enough. The assistant running this skill uses its own search and browser tools to [find comparable experiences](skills/ui-tells/benchmark.md) before drafting. It compares the same decision across services, picks techniques that fit, combines them into one coherent flow and checks the result against the originals. No shortlist from the user is needed. A source restriction, a prescribed design or a narrow repair changes that scope.
 
-  HIT  AI purple / default palette   4 occurrences
-  HIT  transition: all               1 occurrence
-  SKIP brand glow                    (TOKEN_BRAND not declared)
+The host provides search, browsing and visual judgment. The bundled browser checker can collect comparable screenshots of pages the assistant has found. If access is limited, the assistant identifies the gap and uses the available evidence.
 
-ran 8 / skipped 5 / HIT 2
-partial scan. the 5 skipped checks were NOT verified — [list]
-exit 4
-```
+## Choosing a composition
 
-Most linters print `0 issues` when they silently matched nothing. This one exits `3` and tells you
-which globs it tried and which file extensions actually exist.
+For open-ended work, the assistant draws a small baseline and two alternatives with the same content before commissioning final artwork or building the product. It inspects the actual sketches, chooses a direction and checks what survived in the finished work. The comparison considers the first impression and the decision users make, even when those happen on different screens. Existing design constraints, targeted fixes and review-only requests keep their original scope.
 
----
-
-## What is a "tell"
-
-A poker term: the unconscious signal that leaks through when someone is bluffing.
-
-In UI, tells are what give away machine authorship. The skill ships **48 of them** across 7 axes —
-color, typography, layout, components, content, motion, plus recurring field findings:
-
-- Purple-to-blue gradient (`#6366f1` → `#a855f7`) on a hero background
-- Every card is `rounded-2xl` + `shadow-lg` + `p-6` + `border border-gray-200`
-- Paragraphs run the full viewport width (no `max-w`)
-- Status colors (done / error / warning) borrowed for data that isn't a status
-- A color chosen because it's pretty — **if you can't say why this color in one sentence, it fails**
-- Avatars are Unsplash portraits
-
-Machine-checkable tells go to `audit.sh`. The rest are judged from screenshots, because
-saturation flatness, missing hierarchy, and "what is this motion for" don't survive a regex.
-
----
-
-## Design principles it enforces
-
-1. **Conviction** — one direction, with reasoning. Never a menu of options.
-2. **System first** — count every consumer of a shared token before touching it.
-3. **Eyes** — describe the screenshot in words *before* measuring. 17:1 contrast does not mean it looks good.
-4. **Translation** — reproduce the *effect* of a reference, not its elements.
-
----
-
-## The audit
-
-### Rules are selected by dialect, not by file extension
-
-Tailwind utilities live in `.vue` and `.html` too. CSS declarations live inside `<style>` blocks.
-Keying rules to `.tsx` misses entire stacks — so the runner detects how styling is *expressed*.
-
-| pack | covers | reaches |
-|---|---|---|
-| `core` | values — hex, font names, easing curves | every stack |
-| `css` | CSS declaration syntax | **Vue · Svelte · Astro · plain HTML, for free** |
-| `tailwind` | utility classes | anywhere they appear |
-| `react` | JSX syntax | `.tsx` / `.jsx` |
-| `locale.ko` | Korean typography | Korean products only |
-
-`css` is where portability actually comes from: stacks without Tailwind put their design decisions
-in `<style>` blocks, and that pack reads them.
-
-### Four grades, and `SKIP` is the important one
-
-| grade | meaning |
-|---|---|
-| `HIT` | violation found |
-| `ok` | check **ran** and was clean |
-| `확인` / review | ran, needs a human call |
-| `SKIP` | **could not run** — empty corpus or undeclared config. Never a pass |
-
-`"machine checks passed"` prints only when `SKIPPED == 0 && HITS == 0`.
-
-| exit | meaning |
-|---|---|
-| 0 | all checks ran, no hits |
-| 1 | hits present |
-| 2 | usage error |
-| 3 | **cannot scan** — 0 files, unknown stack, or broken install |
-| 4 | partial — some checks skipped, and they are listed |
-
----
-
-## Configuration
-
-Optional. Without it the runner guesses and prints `[detected]`. With it, checks that depend on
-project facts stop being skipped.
+Use the [comparison guide](skills/ui-tells/verification.md) to place two to four local captures at the same scale. The command creates a standalone HTML viewer and two overview images in a new folder. Open both images. Inspect the work at its native size as well. Files contain the original captures and should stay private. Add `--html-only` if Chromium is unavailable. This skips rendering and dimension checks.
 
 ```sh
-# <project>/.design/audit.conf
-DIALECTS="tailwind css jsx locale.ko"
+node "$SKILL_DIR/compare.mjs" first.png second.jpg third.png --out "$OUT"
+```
+
+Exit 1 flags byte-identical inputs, 2 indicates bad input, 3 a runtime failure and 4 a dimension mismatch. A successful export does not evaluate originality, usability or preference.
+
+## Use it
+
+Copy the files at the top level of `skills/ui-tells/` together into the skill directory your host recognizes. Keep the Markdown references, shell script and all JavaScript modules together. Local captures under `.design/` are excluded. The working copy can differ from a published version. Automatic selection depends on the host.
+
+For a fresh project-local copy, use a **new** destination. Use `.agents/skills/ui-tells` for Codex or `.claude/skills/ui-tells` for Claude Code. Run from the repository root.
+
+```sh
+dest=/path/to/project/.claude/skills/ui-tells
+mkdir -p "$(dirname "$dest")" &&
+  mkdir "$dest" &&
+  cp skills/ui-tells/*.md skills/ui-tells/*.mjs skills/ui-tells/audit.sh "$dest/"
+```
+
+Try a request that makes the scope clear.
+
+- “Use ui-tells to review the checkout. Trace where I can cancel or resume. Leave the files untouched.”
+- “Use ui-tells to prototype the first screen of an artist's archive with these images. Show the smallest crop.”
+- “Use ui-tells to fix the off-screen menu. Keep the current type, color and actions.”
+
+[SKILL.md](skills/ui-tells/SKILL.md) routes the work. [Craft](skills/ui-tells/craft.md) covers content, art direction, references and counterexamples. [New work](skills/ui-tells/greenfield.md) covers starting without an existing surface. The [visual review](skills/ui-tells/ai-tells.md), [typography](skills/ui-tells/typography.md) and [case history](skills/ui-tells/lessons.md) describe failure modes. Use the [verification guide](skills/ui-tells/verification.md) for interactions, screen states, media and evidence. [Optional integrations](skills/ui-tells/handoff.md) are independent of the main workflow.
+
+## Source and browser checks
+
+Set `SKILL_DIR` to the installed folder and point `URL` at a safe local example. Bash and standard Unix tools run the static checks. Node 22+ and an installed Chrome or Chromium run the browser checks. Set `CHROME_PATH` if discovery fails. The checker starts a temporary profile. Use non-sensitive data and inspect the actual page and theme.
+
+```sh
+SKILL_DIR="$PWD/skills/ui-tells"
+URL=http://localhost:3000/
+bash "$SKILL_DIR/audit.sh" ./src
+node "$SKILL_DIR/measure.mjs" shot "$URL" --viewport 390x844,844x390,1440x900 --theme light,dark --full
+node "$SKILL_DIR/measure.mjs" contrast "$URL" --expect 'main h1' --w 390 --json
+node "$SKILL_DIR/measure.mjs" overflow "$URL" --viewport 390x844
+```
+
+- `audit.sh` detects CSS declarations, Tailwind utilities, JSX and Korean typography. It includes inline styles in supported markup. A palette or typeface triggers a review prompt. Check the intention and the rendered result before changing it.
+- `measure.mjs` also supports `recon`, `census`, `fonts`, `motion`, `tokens`, `chart` and `icon`. Color counts describe occurrences in styles. Equal computed colors can come from different declarations. SVG geometry can suggest a chart axis worth checking. Review the underlying values, zero baseline and local conventions for gains and losses. Inspect small marks and complex backgrounds at their final size.
+- `--w 390` now requests 390×844. Use `--viewport` for exact pairs. Check actual dimensions in the result. Browser emulation leaves real-device behavior untested. `--json` returns an array with the same decisions as the text output. Consumers of previous output should check field names, capture paths and exit handling.
+
+| Exit | Source scan | Browser run |
+|---|---|---|
+| 0 | No HIT in applicable checks. Review prompts and N/A can remain | Observation completed |
+| 1 | HIT found | Failure or review signal |
+| 2 | Invalid arguments or configuration | Invalid arguments |
+| 3 | Cannot scan | Browser or page error |
+| 4 | Incomplete, includes SKIP | Missing coverage, samples or expected state |
+
+Retain findings on incomplete runs. A clean automated check leaves visual judgment, assistive technology, task completion and recovery for direct evaluation.
+
+## Optional source configuration
+
+The scanner looks for `.design/audit.conf` starting from the first target, or accepts `--config <file>`. The file is parsed as data. Use the supported assignments below. Omit `DIALECTS` for detection. Shell commands, substitutions and extra keys are unsupported. Hex exceptions take an extended regular expression and require a reason.
+
+```ini
+DIALECTS="css tailwind jsx locale.ko"
 TOKEN_BRAND="--accent"
 TOKEN_STATUS="status-"
-THEME_STRATEGY="class"          # custom-variant | class | media
-
-# Suppressions require a reason. Silent regex edits are not a suppression mechanism.
+THEME_STRATEGY="class"
+MIN_CORPUS=8
 IGNORE_HEX="FEE500|03C75A|4285F4"
-IGNORE_HEX_REASON="OAuth provider brand colors — must not follow the theme"
+IGNORE_HEX_REASON="Identity provider colors fixed by the provider"
 ```
 
-Project-specific checks go in `.design/rules.local.sh` — no need to fork the skill.
+## Evaluate changes to the skill
 
----
-
-## Tool support
-
-| tool | status |
-|---|---|
-| **Claude Code** | verified |
-| **Kiro** | adapter planned — format confirmed, not yet run |
-| **Cursor** | planned |
-| **Codex** | planned |
-
-The pipeline body and the audit are tool-agnostic (markdown + bash/awk, zero dependencies).
-Only the frontmatter and install path differ per tool, so support is an adapter, not a rewrite.
-
-**This table only lists what has actually been run.** Claiming otherwise would be the same failure
-the audit exists to prevent.
-
----
-
-## Install
-
-```bash
-npx skills add byunggwan-kim0918/ui-tells -s ui-tells -a claude-code -y --copy
+```sh
+bash tests/run-fixtures.sh
+node tests/package.test.mjs
+node tests/runtime.test.mjs
 ```
 
-Then invoke it:
-
-```
-@ui-tells redesign      # existing product
-@ui-tells new           # from scratch
-```
-
-With no argument it decides the mode from the codebase — routes and tokens present means redesign.
-
-### Optional downstream skills
-
-It delegates code generation and motion when these are installed, and **does the work itself when
-they are not**. Missing dependencies degrade the output; they never stop the run.
-
-- [`Leonxlnx/taste-skill`](https://github.com/Leonxlnx/taste-skill) — code generation
-- [`emilkowalski/skills`](https://github.com/emilkowalski/skills) — motion (`animate`, `animation-vocabulary`)
-
----
-
-## Repository layout
-
-```
-skills/ui-tells/          ← what gets installed
-├── SKILL.md              pipeline — §0 mode → brief → inventory → research → DNA → decide → build → verify
-├── ai-tells.md           48 visual tells, 7 axes
-├── typography.md         type selection, scale, CJK handling
-├── greenfield.md         what §2/§3/§8 become with no existing code
-├── handoff.md            downstream anchors, fallback ladders, install pitfalls
-├── lessons.md            L1–L20 — the failures each rule came from
-└── audit.sh              the whole checker: preflight, 5 rule sets, dialect detection,
-                          comment stripper, and `--handoff` for downstream seams
-
-tests/                    ← repo maintenance, not shipped to users
-├── run-fixtures.sh       22 fixtures: Tailwind · CSS · Vue · Svelte · HTML
-├── triggers.md           trigger matrix, dry-run checklist
-└── fixtures/
-```
-
-Run the regression suite:
-
-```bash
-bash tests/run-fixtures.sh   # PASS 22 / FAIL 0
-```
-
-Negative fixtures exist because three false positives were shipped and caught in production use
-(`Inter` matching `interface`, button padding counted as section rhythm, a rule-describing comment
-matching its own rule). If those fixtures break, a fix was reverted.
-
----
-
-## Rules in Korean
-
-The rule documents are written in Korean. The agent reads them fine in any locale, and the audit
-output is Korean. If that blocks you, open an issue — English rules are feasible, just not done yet.
-
----
-
-## Why the rules look oddly specific
-
-Because they are. `lessons.md` records the 20 failures each rule came from:
-
-- A logo was signed off as "renders correctly" — at 16px it was a white smudge
-- Contrast passed at both endpoints; the gradient between them turned khaki
-- 9 of 10 records were in one state, so a status color became the de-facto brand color
-- A type scale was reported as normalized after counting only one of two notations
-
-None of these are reachable by reasoning about design. They came from being wrong.
-
----
+The commands exercise scanner behavior, package links and one isolated Chromium tab with local fixtures. Assess design and host routing separately using the [selection matrix](tests/triggers.md), [briefs](tests/briefs.md) and [blinded evaluation protocol](tests/evaluation.md). Record the first attempt and the revision independently.
 
 ## License
 

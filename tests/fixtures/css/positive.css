@@ -1,5 +1,5 @@
 /* 양성 — 순수 CSS로 표현된 슬롭. Tailwind 클래스가 하나도 없어도 잡혀야 한다.
-   기대 HIT: AI 보라 · 토큰에 Tailwind 기본색 · transition:all · 기본 폰트 · 기본 커브 · hover scale */
+   transition:all은 HIT. 팔레트·글꼴·커브·hover scale은 검토 후보. */
 :root {
   --accent: #6366f1;
   --muted: #6b7280;
